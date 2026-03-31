@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史探究：飛鳥の朝廷と蘇我氏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto+Sans+JP', sans-serif;
+            background-color: #f3f4f6;
+            background-image: linear-gradient(30deg, #e5e7eb 12%, transparent 12.5%, transparent 87%, #e5e7eb 87.5%, #e5e7eb),
+                              linear-gradient(150deg, #e5e7eb 12%, transparent 12.5%, transparent 87%, #e5e7eb 87.5%, #e5e7eb),
+                              linear-gradient(30deg, #e5e7eb 12%, transparent 12.5%, transparent 87%, #e5e7eb 87.5%, #e5e7eb),
+                              linear-gradient(150deg, #e5e7eb 12%, transparent 12.5%, transparent 87%, #e5e7eb 87.5%, #e5e7eb),
+                              linear-gradient(60deg, #d1d5db 25%, transparent 25.5%, transparent 75%, #d1d5db 75%, #d1d5db),
+                              linear-gradient(60deg, #d1d5db 25%, transparent 25.5%, transparent 75%, #d1d5db 75%, #d1d5db);
+            background-size: 80px 140px;
+        }
+
+        .quiz-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            border: 4px solid #8b5cf6;
+        }
+
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 2px solid #e5e7eb;
+        }
+
+        .option-card:hover {
+            transform: translateY(-2px);
+            border-color: #8b5cf6;
+            background-color: #f5f3ff;
+        }
+
+        .option-card.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+
+        .option-card.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background-color: #e5e7eb;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8b5cf6, #d946ef);
+            transition: width 0.4s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="quiz-container p-6 md:p-10">
+        <!-- Header -->
+        <div class="flex flex-col items-center mb-8">
+            <span class="bg-purple-100 text-purple-700 px-4 py-1 rounded-full text-sm font-bold mb-2">日本史探究：飛鳥時代</span>
+            <h1 class="text-3xl font-black text-gray-800 text-center">飛鳥の朝廷と蘇我氏</h1>
+        </div>
+
+        <!-- Progress -->
+        <div class="mb-8">
+            <div class="flex justify-between text-sm font-bold text-gray-500 mb-2">
+                <span id="q-number">第 1 問 / 10</span>
+                <span id="score-text">正解: 0</span>
+            </div>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill" style="width: 10%"></div>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div id="quiz-screen">
+            <div id="question" class="text-xl font-bold text-gray-800 mb-8 leading-relaxed bg-gray-50 p-6 rounded-xl border-l-8 border-purple-500">
+                <!-- 質問が挿入されます -->
+            </div>
+            <div id="options" class="grid grid-cols-1 gap-4">
+                <!-- 選択肢が挿入されます -->
+            </div>
+        </div>
+
+        <!-- Result Screen (Hidden) -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <div class="text-7xl mb-6">🏆</div>
+            <h2 class="text-4xl font-black text-gray-800 mb-4">演習完了！</h2>
+            <p id="final-score" class="text-2xl font-bold text-purple-600 mb-6"></p>
+            <div id="commentary" class="bg-purple-50 p-6 rounded-2xl text-gray-700 mb-8 leading-relaxed">
+                <!-- 講評が挿入されます -->
+            </div>
+            <button onclick="location.reload()" class="bg-purple-600 text-white px-10 py-4 rounded-full font-black text-lg hover:bg-purple-700 transition shadow-lg">
+                もう一度挑戦する
+            </button>
+        </div>
+    </div>
+
+    <!-- Feedback Banner -->
+    <div id="feedback" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-full font-bold shadow-2xl hidden z-50">
+        正解！
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="bgm-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="bgm-incorrect" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+
+    <script>
+        const quizData = [
+            {
+                q: "武烈天皇に後継ぎがいなかったため、大伴金村らによって擁立された、越前から来た天皇は誰ですか？",
+                o: ["欽明天皇", "継体天皇", "推古天皇", "天智天皇"],
+                a: 1,
+                hint: "「体」を「継」ぐという名前の天皇です。"
+            },
+            {
+                q: "527年、筑紫国造が新羅と結んで起こした大規模な反乱を何といいますか？",
+                o: ["磐井の乱", "壬申の乱", "承久の乱", "平将門の乱"],
+                a: 0,
+                hint: "福岡県の岩戸山古墳はこの人物の墓とされています。"
+            },
+            {
+                q: "512年、大伴金村が百済の要請に応じて割譲した地域はどこですか？",
+                o: ["高句麗三県", "新羅四県", "任那四県", "帯方郡"],
+                a: 2,
+                hint: "これにより大伴氏はのちに責任を問われ失脚します。"
+            },
+            {
+                q: "6世紀、百済から五経博士とともに日本へ公式に伝えられたものは何ですか？",
+                o: ["キリスト教", "儒教・仏教", "神道", "イスラム教"],
+                a: 1,
+                hint: "仏教公伝の年は538年（または552年）とされています。"
+            },
+            {
+                q: "仏教の受容をめぐって蘇我氏と対立し、軍事を担当していた豪族（大連）は誰ですか？",
+                o: ["中臣氏", "大伴氏", "物部氏", "忌部氏"],
+                a: 2,
+                hint: "物部守屋が蘇我馬子に滅ぼされました。"
+            },
+            {
+                q: "蘇我馬子によって暗殺された天皇は誰ですか？",
+                o: ["崇峻天皇", "用明天皇", "敏達天皇", "安閑天皇"],
+                a: 0,
+                hint: "天皇が暗殺されるという日本史上の大事件です。"
+            },
+            {
+                q: "日本初の女帝として即位し、厩戸王（聖徳太子）を摂政とした天皇は誰ですか？",
+                o: ["持統天皇", "推古天皇", "皇極天皇", "元明天皇"],
+                a: 1,
+                hint: "蘇我馬子の姪にあたります。"
+            },
+            {
+                q: "603年、家柄ではなく個人の才能や功績に応じて冠の色でランク付けした制度は何ですか？",
+                o: ["憲法十七条", "氏姓制度", "冠位十二階", "班田収授法"],
+                a: 2,
+                hint: "徳・仁・礼・信・義・智の各2段階です。"
+            },
+            {
+                q: "604年、役人の心得や天皇の尊厳、仏教の尊重などを説いた政治方針は何ですか？",
+                o: ["大化の改新", "十七条の憲法", "庚午年籍", "官位相当制"],
+                a: 1,
+                hint: "「和を以て貴しとなす」で有名です。"
+            },
+            {
+                q: "607年、小野妹子を大使として中国（隋）に派遣した使節を何といいますか？",
+                o: ["遣唐使", "遣明使", "遣新羅使", "遣隋使"],
+                a: 3,
+                hint: "「日出づる処の天子、書を日没する処の天子に致す」という国書が有名です。"
+            }
+        ];
+
+        let currentQ = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        const qEl = document.getElementById('question');
+        const optEl = document.getElementById('options');
+        const qNumEl = document.getElementById('q-number');
+        const scoreTextEl = document.getElementById('score-text');
+        const progFillEl = document.getElementById('progress-fill');
+        const feedbackEl = document.getElementById('feedback');
+
+        function loadQuestion() {
+            canAnswer = true;
+            const data = quizData[currentQ];
+            qEl.textContent = data.q;
+            optEl.innerHTML = '';
+            
+            data.o.forEach((text, i) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card p-5 rounded-xl font-bold text-gray-700 shadow-sm bg-white flex items-center justify-between';
+                btn.innerHTML = `<span>${text}</span> <span class="opacity-0">✔️</span>`;
+                btn.onclick = () => handleSelect(i);
+                optEl.appendChild(btn);
+            });
+
+            qNumEl.textContent = `第 ${currentQ + 1} 問 / ${quizData.length}`;
+            progFillEl.style.width = `${((currentQ + 1) / quizData.length) * 100}%`;
+        }
+
+        function handleSelect(idx) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correct = quizData[currentQ].a;
+            const cards = optEl.children;
+
+            if (idx === correct) {
+                score++;
+                cards[idx].classList.add('correct', 'animate-pop');
+                cards[idx].querySelector('span:last-child').classList.remove('opacity-0');
+                playSfx(true);
+                showFeedback("正解です！見事なり。", "bg-green-500 text-white");
+            } else {
+                cards[idx].classList.add('incorrect');
+                cards[correct].classList.add('correct');
+                playSfx(false);
+                showFeedback("残念！次は落ち着いて。", "bg-red-500 text-white");
+            }
+
+            scoreTextEl.textContent = `正解: ${score}`;
+
+            setTimeout(() => {
+                currentQ++;
+                if (currentQ < quizData.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1800);
+        }
+
+        function showFeedback(text, cls) {
+            feedbackEl.textContent = text;
+            feedbackEl.className = `fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-full font-bold shadow-2xl z-50 ${cls}`;
+            feedbackEl.style.display = 'block';
+            setTimeout(() => {
+                feedbackEl.style.display = 'none';
+            }, 1500);
+        }
+
+        function playSfx(isCorrect) {
+            const id = isCorrect ? 'bgm-correct' : 'bgm-incorrect';
+            const audio = document.getElementById(id);
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = `10問中 ${score}問 正解！`;
+
+            let commentary = "";
+            if (score === 10) commentary = "素晴らしい！あなたはまさに飛鳥時代の生き証人です。聖徳太子も驚く完璧な理解度です！";
+            else if (score >= 8) commentary = "非常に優秀です。蘇我氏と物部氏の対立や、推古朝の政策をしっかり把握できています。";
+            else if (score >= 6) commentary = "合格ラインです！磐井の乱や任那四県の割譲など、細かい知識をもう一度復習してみましょう。";
+            else commentary = "まずはプリントを見直して、用語の整理から始めましょう。歴史の物語を楽しむ気持ちで再挑戦！";
+
+            document.getElementById('commentary').textContent = commentary;
+        }
+
+        // Initialize
+        loadQuestion();
+    </script>
+</body>
+</html>
